@@ -3,9 +3,16 @@ import os
 import re
 
 import requests
-from ddgs import DDGS
 from dotenv import load_dotenv
 from flask import Flask, Response, jsonify, request, send_file
+
+try:
+    from ddgs import DDGS
+except ImportError:
+    try:
+        from duckduckgo_search import DDGS
+    except ImportError:
+        DDGS = None
 
 # encoding="utf-8-sig" also handles .env files saved by Notepad
 load_dotenv(encoding="utf-8-sig")
@@ -61,6 +68,9 @@ def translate(text, source, target):
 
 def web_search(question):
     """Top web results. If search fails, the call still continues without them."""
+    if DDGS is None:
+        print("search skipped: install the ddgs or duckduckgo-search package")
+        return []
     try:
         return list(DDGS(timeout=5).text(question[:200], max_results=4))
     except Exception as e:
