@@ -3,112 +3,264 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VarAI · Skill Counsellor</title>
+<title>VarAI · AI Skill Counsellor</title>
 <style>
   * { box-sizing: border-box; margin: 0; }
-  body { font-family: "Segoe UI", system-ui, sans-serif; min-height: 100vh; color: #eef0ff; background: #0b0c24; overflow-x: hidden; }
-  body::before, body::after { content: ""; position: fixed; width: 60vmax; height: 60vmax; border-radius: 50%; filter: blur(90px); opacity: .35; z-index: -1; animation: drift 18s ease-in-out infinite alternate; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; min-height: 100vh; color: #f2f3ff; background: #090a1f; overflow-x: hidden; }
+  body::before, body::after { content: ""; position: fixed; width: 60vmax; height: 60vmax; border-radius: 50%; filter: blur(100px); opacity: .32; z-index: -1; animation: drift 18s ease-in-out infinite alternate; }
   body::before { background: #5b4bff; top: -25vmax; left: -15vmax; }
-  body::after  { background: #ff6a3d; bottom: -30vmax; right: -20vmax; animation-delay: -9s; }
+  body::after  { background: #ff5e62; bottom: -30vmax; right: -20vmax; animation-delay: -9s; }
   @keyframes drift { to { transform: translate(12vw, 8vh) scale(1.15); } }
-  main { max-width: 760px; margin: auto; padding: 20px 16px 60px; }
+  @keyframes rise { from { opacity: 0; transform: translateY(20px); } }
+  main { max-width: 1040px; margin: auto; padding: 18px 16px 60px; }
   header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-  h1 { font-size: 30px; background: linear-gradient(90deg,#ffb36b,#ff6ad5,#8c8cff); -webkit-background-clip: text; color: transparent; }
-  select, input[type=text], button { font: inherit; color: inherit; border: 1px solid #ffffff26; border-radius: 999px; padding: 10px 18px; background: #ffffff12; }
-  select option { color: #111; }
-  button { cursor: pointer; transition: transform .15s, background .2s; }
+  .logo { font-size: 28px; font-weight: 800; cursor: pointer; background: linear-gradient(90deg,#ffb36b,#ff6ad5,#8c8cff); -webkit-background-clip: text; color: transparent; }
+  button, select { font: inherit; color: inherit; border: 1px solid #ffffff26; border-radius: 999px; padding: 10px 18px; background: #ffffff10; cursor: pointer; transition: transform .2s, background .2s, border-color .2s; }
   button:hover { transform: translateY(-2px); background: #ffffff22; }
-  button.primary { background: linear-gradient(90deg,#ff7a45,#ff4fa3); border: 0; font-weight: 600; }
-  button.danger { background: #e5484d; border: 0; }
-  nav { display: flex; gap: 8px; margin: 18px 0; flex-wrap: wrap; }
-  nav button.on { background: #6c5cff; border-color: #6c5cff; }
-  section { animation: rise .45s ease both; }
-  @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
-  .glass { background: #ffffff0f; border: 1px solid #ffffff1f; border-radius: 22px; padding: 18px; backdrop-filter: blur(14px); margin-bottom: 14px; }
+  select option { color: #111; }
+  .primary { background: linear-gradient(90deg,#ff7a45,#ff4fa3); border: 0; font-weight: 600; }
+  .danger { background: #e5484d; border: 0; }
+  section { animation: rise .5s ease both; }
   .center { text-align: center; }
+  h1 { font-size: clamp(32px, 6vw, 58px); line-height: 1.1; margin: 26px 0 10px; }
+  h1 span { background: linear-gradient(90deg,#ffb36b,#ff6ad5,#8c8cff); -webkit-background-clip: text; color: transparent; }
+  .muted { opacity: .7; }
+  .glass { background: #ffffff0d; border: 1px solid #ffffff1c; border-radius: 24px; padding: 20px; backdrop-filter: blur(14px); margin-bottom: 14px; }
+  .langs { display: grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap: 12px; margin-top: 28px; }
+  .langs button { border-radius: 18px; padding: 20px; font-size: 21px; animation: rise .5s ease both; }
+  .langs button:hover { border-color: #ffb36b; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(260px,1fr)); gap: 16px; margin: 28px 0 18px; }
+  .card { text-align: left; border-radius: 26px; padding: 24px; animation: rise .6s ease both; }
+  .card:nth-child(2) { animation-delay: .1s; } .card:nth-child(3) { animation-delay: .2s; }
+  .card:hover { border-color: #ff6ad5; box-shadow: 0 14px 44px #ff6ad533; }
+  .card b { display: block; font-size: 25px; margin: 10px 0 6px; }
+  .card i { font-style: normal; font-size: 40px; }
   .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; align-items: center; margin-top: 12px; }
-  canvas { display: block; margin: auto; width: 260px; height: 260px; cursor: pointer; }
-  #chat { height: 260px; overflow-y: auto; margin-top: 10px; }
-  .msg { padding: 10px 14px; border-radius: 16px; margin: 8px 0; max-width: 85%; width: fit-content; animation: rise .3s ease both; }
-  .you { background: #6c5cff; margin-left: auto; }
-  .ai  { background: #ffffff1c; }
+  .stage { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px; margin-top: 18px; }
+  @media (max-width: 800px) { .stage { grid-template-columns: minmax(0,1fr); } }
+  canvas { display: block; margin: auto; width: 240px; height: 240px; cursor: pointer; }
+  #chat { height: 280px; overflow-y: auto; }
+  .msg { padding: 10px 14px; border-radius: 16px; margin: 8px 0; max-width: 88%; width: fit-content; animation: rise .3s ease both; }
+  .you { background: #6c5cff; margin-left: auto; } .ai { background: #ffffff1c; }
+  .msg small { display: block; opacity: .7; }
+  input[type=text] { font: inherit; color: inherit; background: #ffffff10; border: 1px solid #ffffff26; border-radius: 999px; padding: 10px 18px; }
+  .scene { min-height: 190px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; padding: 16px; border-radius: 20px; background: linear-gradient(135deg,#6c5cff33,#ff6ad522); }
+  .box { min-width: 46px; padding: 12px 10px; text-align: center; border-radius: 12px; background: #ffffff1c; border: 2px solid #ffffff30; font-weight: 700; transition: all .5s cubic-bezier(.3,1.4,.5,1); }
+  .box.hot { background: #ff7a45; border-color: #fff; transform: translateY(-14px) scale(1.12); box-shadow: 0 10px 24px #ff7a4577; }
+  .box.good { background: #1fbf83; border-color: #fff; transform: scale(1.14); box-shadow: 0 0 26px #1fbf8399; }
+  .box.dim { opacity: .28; }
+  .pile { display: flex; flex-direction: column-reverse; gap: 6px; min-width: 140px; min-height: 150px; border: 3px solid #8c8cff; border-top: 0; border-radius: 0 0 16px 16px; padding: 8px; justify-content: flex-start; }
+  .line { display: flex; gap: 6px; min-width: 260px; min-height: 66px; border-block: 3px solid #8c8cff; padding: 8px; align-items: center; }
+  .pop { animation: pop .5s cubic-bezier(.2,.8,.2,1.4) both; }
+  @keyframes pop { from { opacity: 0; transform: translateY(-40px) scale(.5); } }
+  .out { width: 100%; font-family: Consolas, monospace; background: #05061699; color: #9ff0cf; border-radius: 12px; padding: 10px; white-space: pre-wrap; text-align: left; }
+  .caption { text-align: center; font-size: 18px; margin: 12px 0; min-height: 52px; }
+  .analogy { display: flex; gap: 12px; align-items: center; margin: 10px 0; padding: 12px; border-radius: 16px; background: #ffb36b22; }
+  .analogy i { font-style: normal; font-size: 38px; animation: bob 1.6s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-7px); } }
+  svg circle { fill: #3b3a8c; stroke: #8c8cff; stroke-width: 3; transition: .4s; }
+  svg circle.hot { fill: #ff7a45; stroke: #fff; } svg circle.good { fill: #1fbf83; stroke: #fff; }
+  svg text { fill: #fff; font: 700 15px sans-serif; text-anchor: middle; dominant-baseline: central; }
+  svg line { stroke: #8c8cff; stroke-width: 2; }
+  .nodes { position: relative; display: flex; justify-content: space-between; width: 100%; gap: 6px; }
+  .nodes .box { flex: 1; font-size: 13px; } .nodes .box span { display: block; font-size: 34px; }
+  .rail { position: relative; width: 100%; height: 40px; }
+  .packet { position: absolute; top: 4px; font-size: 28px; transform: translateX(-50%); transition: left 1.4s ease-in-out; }
+  .map { width: 100%; }
+  .map line { stroke: #ffffff30; stroke-width: 2; }
+  .map rect { stroke-width: 2; transition: fill .8s, stroke .8s; }
+  .map .new rect { fill: #24254a; stroke: #55577f; } .map .weak rect { fill: #8f2533; stroke: #ff6b7a; }
+  .map .shaky rect { fill: #85651a; stroke: #ffd166; } .map .solid rect { fill: #146c4d; stroke: #3ce6a6; }
+  .map .now rect { stroke: #fff; stroke-width: 4; animation: glow 1s ease-in-out infinite alternate; }
+  .map text { font-size: 12px; }
+  @keyframes glow { from { filter: drop-shadow(0 0 2px #ff6ad5); } to { filter: drop-shadow(0 0 12px #ff6ad5); } }
   a { display: block; color: #9fc2ff; font-size: 13px; margin: 4px 0; }
-  .big { font-size: 54px; font-weight: 800; }
+  /* animated explanation: one big step at a time */
+  .track { display: flex; gap: 6px; margin: 12px 0; }
+  .track button { flex: 1; height: 8px; padding: 0; border: 0; background: #ffffff1f; }
+  .track button.done { background: linear-gradient(90deg,#ff7a45,#ff6ad5); }
+  .slide { min-height: 170px; display: grid; place-content: center; text-align: center; border-radius: 20px; background: linear-gradient(135deg,#6c5cff55,#ff6ad533); padding: 20px; animation: flip .55s cubic-bezier(.2,.8,.2,1.2) both; }
+  @keyframes flip { from { opacity: 0; transform: perspective(700px) rotateY(70deg) scale(.8); } }
+  .slide b { font-size: 25px; }
+  .slide code { display: block; margin-top: 14px; font-size: 19px; color: #9ff0cf; white-space: nowrap; overflow: hidden; animation: type 1.1s steps(30) both; }
+  @keyframes type { from { width: 0; } to { width: 100%; } }
+  .big { font-size: 56px; font-weight: 800; }
   .bar { height: 10px; border-radius: 9px; background: #ffffff1a; margin: 6px 0; overflow: hidden; }
   .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg,#ff7a45,#8c8cff); transition: width 1.2s ease; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(240px,1fr)); gap: 14px; }
   .step { border-left: 3px solid #8c8cff; padding: 4px 0 12px 14px; }
-  small { opacity: .7; }
+  /* roadmap flowchart */
+  .flow { max-width: 640px; margin: 14px auto 0; }
+  .fnode { border-radius: 18px; border: 2px solid var(--c); overflow: hidden; background: #ffffff0d; animation: rise .5s ease both; break-inside: avoid; }
+  .fhead { background: var(--c); color: #10122b; padding: 10px 16px; font-weight: 700; display: flex; gap: 10px; align-items: center; }
+  .fhead span { background: #fff; border-radius: 50%; min-width: 30px; height: 30px; display: grid; place-items: center; }
+  .fbody { padding: 12px 16px; }
+  .chip { display: inline-block; border: 1px solid var(--c); border-radius: 999px; padding: 3px 12px; margin: 3px 4px 3px 0; font-size: 14px; }
+  .link { width: 4px; height: 30px; margin: 0 auto; background: var(--c); position: relative; }
+  .link::after { content: "▼"; position: absolute; bottom: -8px; left: -6px; color: var(--c); font-size: 14px; }
+  .goal { text-align: center; font-weight: 700; border-radius: 999px; padding: 10px; background: linear-gradient(90deg,#ff7a45,#ff4fa3); color: #fff; }
   [hidden] { display: none !important; }
+
+  /* PDF: dark text on white, colours kept */
+  @media print {
+    @page { margin: 12mm; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; animation: none !important; transition: none !important; backdrop-filter: none !important; }
+    body { background: #fff; color: #1b1c4b; }
+    body::before, body::after, header, #report button { display: none !important; }
+    main { max-width: none; padding: 0; }
+    .glass { background: #f5f5ff; border: 1px solid #cfd0f5; border-radius: 14px; padding: 14px; break-inside: avoid; }
+    .glass.road { background: #fff; border: 0; padding: 0; break-inside: auto; }
+    .fnode { background: #fff; }
+    .big { color: #5b4bff; }
+    h3 { color: #4a3fd0; margin-bottom: 6px; }
+    .muted, small { color: #55577a; opacity: 1; }
+    a { color: #2546c4; }
+    .bar { background: #dfe0f5; }
+    .printhead { display: block !important; }
+  }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <div><h1>VarAI</h1><small>Your skill counsellor and analyst</small></div>
-    <select id="language" aria-label="Language"></select>
+    <div><div class="logo" id="logo">VarAI</div><small class="muted">AI Skill Counsellor</small></div>
+    <div class="row" id="nav" style="margin:0" hidden>
+      <button id="goHome">🏠 Home</button>
+      <button id="goProgress">🔥 My progress</button>
+      <select id="language" aria-label="Language"></select>
+    </div>
   </header>
 
-  <nav>
-    <button data-tab="coach" class="on">🎯 Counsel me</button>
-    <button data-tab="teach">🧑‍🏫 Teach VarAI</button>
-    <button data-tab="report">📊 Skill report</button>
-    <button data-tab="journey">🔥 My journey</button>
-  </nav>
-
-  <section id="talk">
-    <div class="glass center">
-      <canvas id="orb" width="520" height="520" title="Tap to skip VarAI's reply"></canvas>
-      <p id="status">Ready when you are</p>
-      <div class="row" id="setup">
-        <input type="text" id="topic" placeholder="Topic you will teach, e.g. loops" hidden>
-        <button class="primary" id="start">📞 Call VarAI</button>
-      </div>
-      <div class="row" id="controls" hidden>
-        <button id="done">✓ Done speaking</button>
-        <button class="danger" id="end">End and analyse</button>
-      </div>
-      <div class="row">
-        <label><input type="checkbox" id="web" checked> Live web</label>
-        <label id="voiceLabel" hidden><input type="checkbox" id="myVoice"> Cloned voice</label>
-        <label>📄 Resume <input type="file" id="resume" accept=".pdf,.png,.jpg,.jpeg"></label>
-      </div>
-      <small id="resumeStatus"></small>
-    </div>
-    <div id="chat"></div>
+  <section id="welcome" class="center">
+    <h1>Welcome to <span>VarAI</span></h1>
+    <h2>Your AI Skill Counsellor</h2>
+    <p class="muted">Your voice mentor for skills. Which language do you want to continue in?</p>
+    <div class="langs" id="langs"></div>
   </section>
 
-  <section id="report" hidden><div class="glass">Finish a call to see your skill report.</div></section>
-  <section id="journey" hidden></section>
+  <section id="name" class="center" hidden>
+    <h1>👋</h1>
+    <h2 id="nameQuestion">What is your name?</h2>
+    <div class="glass" style="max-width:460px;margin:22px auto">
+      <input type="text" id="nameInput" maxlength="30" placeholder="Type your name" style="width:100%;text-align:center;font-size:22px">
+      <div class="row"><button id="sayName">🎙️ Say my name</button><button class="primary" id="nameNext">Continue →</button></div>
+      <p id="nameStatus" role="status" class="muted"></p>
+    </div>
+  </section>
+
+  <section id="home" class="center" hidden>
+    <h2 id="hello" style="margin-top:22px"></h2>
+    <h1>Learn it. Teach it. <span>Prove it.</span></h1>
+    <p class="muted">Three steps to a skill you can really explain.</p>
+    <div class="cards">
+      <button class="card" data-mode="coach"><i>📘</i><b>1. Learn</b>Ask VarAI about any skill, concept or career doubt and watch it explained.</button>
+      <button class="card" data-mode="teach"><i>🧑‍🏫</i><b>2. Teach</b>Explain it back. VarAI plays your junior and catches your mistakes.</button>
+      <button class="card" data-mode="prove"><i>🛡️</i><b>3. Prove</b>Upload your resume and defend it in a mock interview.</button>
+    </div>
+    <button class="card" data-mode="brain" style="width:100%;margin:0 0 16px;animation:none"><i>🧠</i><b>Skill Brain: DSA</b>VarAI quizzes you by voice, tracks what you can really explain, and picks what to ask next.</button>
+    <div class="glass">
+      <div class="row" style="margin:0">
+        <label>🔊 VarAI's voice <select id="voice"></select></label>
+        <button id="makeVoice">🎙️ Use my own voice</button>
+      </div>
+      <div id="cloneBox" hidden style="margin-top:14px">
+        <p>Read this aloud, naturally:</p>
+        <p><b id="script"></b></p>
+        <p><label><input type="checkbox" id="consent"> This is my own voice and I agree to VarAI copying it</label></p>
+        <div class="row"><button class="primary" id="record">⏺ Start recording</button><button id="forget" hidden>Delete my voice</button></div>
+        <p id="cloneStatus" role="status"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="session" hidden>
+    <h2 id="title" class="center" style="margin-top:18px"></h2>
+    <p id="hint" class="center muted"></p>
+    <div class="stage">
+      <div class="glass center">
+        <canvas id="orb" width="480" height="480" title="Tap to skip VarAI's reply"></canvas>
+        <p id="status" role="status">Ready when you are</p>
+        <div class="row" id="setup">
+          <input type="text" id="topic" placeholder="Topic you will teach, e.g. loops" hidden>
+          <label id="resumeBox" hidden>📄 Resume <input type="file" id="resume" accept=".pdf,.png,.jpg,.jpeg"></label>
+          <button class="primary" id="start">🎙️ Talk to VarAI</button>
+        </div>
+        <div class="row" id="controls" hidden>
+          <button id="done">✓ Done speaking</button>
+          <button class="danger" id="end">End and see my report</button>
+        </div>
+        <p id="resumeStatus" class="muted"></p>
+        <label class="muted"><input type="checkbox" id="roman"> Show in English letters</label>
+      </div>
+      <div>
+        <div class="glass" id="brainBox" hidden>
+          <h3>🧠 Your Skill Brain</h3>
+          <p class="muted">🔴 weak · 🟡 shaky · 🟢 solid · ⚪ not tested</p>
+          <svg class="map" id="map" viewBox="0 0 520 390" role="img" aria-label="Concept map"></svg>
+          <p id="graded" role="status"></p>
+          <p id="nextUp"></p>
+          <button id="resetBrain">↺ Reset map</button>
+        </div>
+        <div class="glass" id="visual" hidden></div>
+        <div class="glass" id="chat"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="report" hidden></section>
+  <section id="progress" hidden></section>
 </main>
 
 <script>
 const $ = id => document.getElementById(id);
-let mode = "coach", call = null, resumeText = "", level = 0, state = "idle";
+let mode = "coach", call = null, resumeText = "", level = 0, state = "idle", names = {};
 const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+const MODES = {
+  coach: ["📘 Learn", "Ask anything, like \"What is a for loop?\" or \"How do I prepare for placements?\""],
+  teach: ["🧑‍🏫 Teach", "Type a topic, then explain it in your own words."],
+  brain: ["🧠 Skill Brain", "Answer in your own words. Take your time, and say \"I don't know\" if you don't."],
+  prove: ["🛡️ Prove", "Add your resume, then back up what you wrote in it."]
+};
 
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
-const load = () => { try { return JSON.parse(localStorage.getItem("varaJourney")) || []; } catch (e) { return []; } };
-const save = list => { try { localStorage.setItem("varaJourney", JSON.stringify(list.slice(-30))); } catch (e) {} };
-const lastTask = () => { const x = load().filter(x => x.mode === "coach").pop(); return x ? x.task : ""; };
+const stored = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+const store = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const load = () => { try { return JSON.parse(stored("varaJourney", "[]")); } catch (e) { return []; } };
 
-// ---------- animated orb, reacts to both voices ----------
+function show(page) {
+  ["welcome","name","home","session","report","progress"].forEach(p => $(p).hidden = p !== page);
+  $("nav").hidden = page === "welcome" || page === "name";
+  window.scrollTo(0, 0);
+}
+
+function openMode(m) {
+  mode = m;
+  $("title").textContent = MODES[m][0];
+  $("hint").textContent = MODES[m][1];
+  $("topic").hidden = m !== "teach";
+  $("resumeBox").hidden = m !== "prove";
+  $("chat").textContent = ""; $("resumeStatus").textContent = "";
+  clearVisual();
+  $("brainBox").hidden = m !== "brain"; $("graded").textContent = "";
+  if (m === "brain") refreshBrain();
+  show("session");
+}
+
+// ---------- orb ----------
 const ctx = $("orb").getContext("2d");
 const colours = { idle: ["#6c5cff","#ff6ad5"], listening: ["#22d39a","#2aa8ff"], thinking: ["#ffb13d","#ff5f6d"], speaking: ["#ff6ad5","#8c8cff"] };
 function draw(t) {
-  ctx.clearRect(0, 0, 520, 520);
+  ctx.clearRect(0, 0, 480, 480);
   const [a, b] = colours[state];
   for (let ring = 3; ring >= 0; ring--) {
-    const g = ctx.createLinearGradient(100, 100, 420, 420);
+    const g = ctx.createLinearGradient(90, 90, 390, 390);
     g.addColorStop(0, a); g.addColorStop(1, b);
-    ctx.fillStyle = g;
-    ctx.globalAlpha = ring ? .16 : 1;
-    ctx.beginPath();
+    ctx.fillStyle = g; ctx.globalAlpha = ring ? .16 : 1; ctx.beginPath();
     for (let i = 0; i <= 90; i++) {
       const angle = i / 90 * Math.PI * 2;
       const wave = Math.sin(angle * 3 + t / 500 + ring) + Math.sin(angle * 5 - t / 700);
-      const r = 115 + ring * 26 + wave * (5 + level * 90) + level * 120;
-      ctx.lineTo(260 + Math.cos(angle) * r, 260 + Math.sin(angle) * r);
+      const r = 105 + ring * 24 + wave * (5 + level * 80) + level * 110;
+      ctx.lineTo(240 + Math.cos(angle) * r, 240 + Math.sin(angle) * r);
     }
     ctx.fill();
   }
@@ -122,16 +274,17 @@ function loudness(analyser) {
   analyser.getFloatTimeDomainData(s);
   return Math.sqrt(s.reduce((sum, v) => sum + v * v, 0) / s.length);
 }
-
 function setState(name, text) { state = name; $("status").textContent = text; }
 
 function addMessage(who, text) {
   const d = el("div", text, "msg " + who);
-  $("chat").appendChild(d);
-  $("chat").scrollTop = $("chat").scrollHeight;
+  $("chat").appendChild(d); $("chat").scrollTop = $("chat").scrollHeight;
   return d;
 }
-
+async function romanize(bubble, text, language) {
+  if (!$("roman").checked || language === "en-IN") return;
+  try { bubble.appendChild(el("small", (await api("/romanize", { text, language })).text)); } catch (e) { console.log(e); }
+}
 function addSources(box, list) {
   (list || []).forEach(s => {
     if (!/^https?:\/\//.test(s.url)) return;
@@ -141,6 +294,157 @@ function addSources(box, list) {
   });
 }
 
+// ---------- concept animations ----------
+let visualTimer = null;
+function clearVisual() { clearInterval(visualTimer); $("visual").hidden = true; $("visual").textContent = ""; }
+const boxes = (values, cls) => values.map((v, i) => el("div", v, "box " + (cls ? cls(i) : "")));
+
+// every builder returns a list of frames: { caption, draw(scene) }
+const builders = {
+  loop(v) {
+    const items = v.items.slice(0, 6), out = [];
+    return items.map((x, i) => {
+      out.push(String(v.body || "print({x})").split("{x}").join(x));
+      const text = out.join("\n");
+      return { caption: (v.code || "for each item") + "  →  round " + (i + 1) + " of " + items.length,
+        draw: s => s.append(...boxes(items, n => n === i ? "hot" : n < i ? "dim" : ""), el("div", text, "out")) };
+    });
+  },
+  search(v) {
+    const binary = v.method !== "linear", a = v.values.slice(0, 9).map(Number), t = Number(v.target), frames = [];
+    if (binary) a.sort((x, y) => x - y);
+    const add = (caption, cls) => frames.push({ caption, draw: s => s.append(...boxes(a, cls)) });
+    add("🎯 " + t);
+    let lo = 0, hi = a.length - 1;
+    while (lo <= hi) {
+      const m = binary ? Math.floor((lo + hi) / 2) : lo, l = lo, h = hi;
+      add(a[m] === t ? "✅ " + a[m] + " = " + t : a[m] + (a[m] < t ? " < " : " > ") + t + (binary ? (a[m] < t ? "  →  right half" : "  →  left half") : "  →  next"),
+        i => i === m ? (a[m] === t ? "good" : "hot") : (i < l || i > h) ? "dim" : "");
+      if (a[m] === t) break;
+      if (!binary || a[m] < t) lo = m + 1; else hi = m - 1;
+    }
+    return frames;
+  },
+  sort(v) {
+    const a = v.values.slice(0, 7).map(Number), frames = [];
+    const add = (caption, cls) => { const copy = [...a]; frames.push({ caption, draw: s => s.append(...boxes(copy, cls)) }); };
+    add("Start");
+    for (let end = a.length - 1; end > 0; end--)
+      for (let i = 0; i < end; i++) {
+        const swap = a[i] > a[i + 1];
+        add(a[i] + (swap ? " > " + a[i + 1] + "  →  swap 🔄" : " ≤ " + a[i + 1] + "  →  keep"), n => n === i || n === i + 1 ? "hot" : n > end ? "good" : "");
+        if (swap) [a[i], a[i + 1]] = [a[i + 1], a[i]];
+      }
+    add("✅ Sorted", () => "good");
+    return frames;
+  },
+  pile(v, isQueue) {
+    const have = [];
+    return v.ops.slice(0, 7).map(o => {
+      let caption;
+      if (o.op === "remove") caption = (isQueue ? "dequeue() → " : "pop() → ") + (isQueue ? have.shift() : have.pop()) + (isQueue ? "  (first in, first out)" : "  (last in, first out)");
+      else { have.push(o.value); caption = (isQueue ? "enqueue(" : "push(") + o.value + ")"; }
+      const copy = [...have], added = o.op !== "remove";
+      return { caption, draw: s => { const p = el("div", null, isQueue ? "line" : "pile");
+        p.append(...boxes(copy, n => added && n === copy.length - 1 ? "hot pop" : "")); s.appendChild(p); } };
+    });
+  },
+  stack(v) { return builders.pile(v, false); },
+  queue(v) { return builders.pile(v, true); },
+  tree(v) {
+    const nodes = [], values = v.values.slice(0, 8).map(Number), frames = [];
+    const svg = (tag, attrs, parent) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      Object.entries(attrs).forEach(([k, x]) => e.setAttribute(k, x)); parent.appendChild(e); return e; };
+    const picture = (path, fresh) => { const copy = [...nodes]; return s => {
+      const root = svg("svg", { viewBox: "0 0 400 260", width: "100%" }, s);
+      copy.forEach(n => n.parent && svg("line", { x1: n.parent.x, y1: n.parent.y, x2: n.x, y2: n.y }, root));
+      copy.forEach(n => { svg("circle", { cx: n.x, cy: n.y, r: 19, class: n === fresh ? "good" : path.includes(n) ? "hot" : "" }, root);
+        svg("text", { x: n.x, y: n.y }, root).textContent = n.value; });
+    }; };
+    values.forEach(value => {
+      let at = nodes[0], parent = null, depth = 0, x = 200, side = "";
+      const path = [];
+      while (at) { path.push(at); parent = at; side = value < at.value ? "left" : "right"; depth++;
+        x += (side === "left" ? -1 : 1) * 200 / 2 ** depth; at = at[side]; }
+      const node = { value, parent, x, y: 30 + depth * 60 };
+      if (parent) parent[side] = node;
+      nodes.push(node);
+      frames.push({ caption: parent ? value + (side === "left" ? " < " : " ≥ ") + parent.value + "  →  " + side : value + "  →  root", draw: picture(path, node) });
+    });
+    return frames;
+  },
+  flow(v) {
+    const n = v.nodes.slice(0, 5), centre = i => (Math.max(0, Math.min(n.length - 1, Number(i) || 0)) + .5) / n.length * 100;
+    return v.steps.slice(0, 7).map(step => ({ caption: step.text, draw: s => {
+      const row = el("div", null, "nodes");
+      n.forEach((node, i) => { const b = el("div", node.name, "box " + (i === Number(step.to) ? "hot" : "")); b.prepend(el("span", node.emoji)); row.appendChild(b); });
+      const rail = el("div", null, "rail"), packet = el("div", "📦", "packet");
+      packet.style.left = centre(step.from) + "%"; rail.appendChild(packet);
+      s.append(row, rail);
+      if (step.example) s.appendChild(el("div", step.example, "out"));
+      setTimeout(() => packet.style.left = centre(step.to) + "%", 80);
+    } }));
+  }
+};
+
+function drawVisual(v) {
+  if (!v.show || !builders[v.type]) return;
+  let frames;
+  try { frames = builders[v.type](v); } catch (e) { return console.log("bad diagram", e); }
+  if (!frames.length) return;
+  clearVisual();
+  const box = $("visual"), scene = el("div", null, "scene"), caption = el("div", null, "caption"), track = el("div", null, "track");
+  box.appendChild(el("h3", "🎬 " + v.title));
+  if (v.analogy && v.analogy.text) { const a = el("div", null, "analogy"); a.append(el("i", v.analogy.emoji), el("span", v.analogy.text)); box.appendChild(a); }
+  box.append(scene, caption, track);
+  let at = 0;
+  const go = i => {
+    at = i; scene.textContent = ""; frames[i].draw(scene); caption.textContent = frames[i].caption;
+    [...track.children].forEach((b, n) => b.classList.toggle("done", n <= i));
+  };
+  const run = () => { clearInterval(visualTimer); go(0);
+    visualTimer = setInterval(() => at + 1 < frames.length ? go(at + 1) : clearInterval(visualTimer), 2000); };
+  frames.forEach((f, i) => { const b = el("button"); b.setAttribute("aria-label", "Step " + (i + 1)); b.onclick = () => { clearInterval(visualTimer); go(i); }; track.appendChild(b); });
+  const again = el("button", "↻ Replay"); again.onclick = run; box.appendChild(again);
+  box.hidden = false; run();
+}
+
+// ---------- Skill Brain ----------
+const brainState = () => { try { return JSON.parse(stored("varaiBrain", "{}")); } catch (e) { return {}; } };
+const PLACES = { variables:[260,30], loops:[150,105], functions:[380,105], complexity:[65,185], arrays:[200,185], recursion:[420,185],
+  searching:[55,275], sorting:[165,275], stacks:[275,275], linked:[385,275], queues:[310,358], trees:[450,358] };
+
+function drawMap(v, current) {
+  const svg = $("map"); svg.textContent = "";
+  const add = (tag, attrs, parent) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    Object.entries(attrs).forEach(([k, x]) => e.setAttribute(k, x)); parent.appendChild(e); return e; };
+  v.nodes.forEach(n => n.needs.forEach(need => add("line", { x1: PLACES[need][0], y1: PLACES[need][1], x2: PLACES[n.id][0], y2: PLACES[n.id][1] }, svg)));
+  v.nodes.forEach(n => {
+    const [x, y] = PLACES[n.id], g = add("g", { class: n.status + (n.id === current ? " now" : "") }, svg);
+    add("rect", { x: x - 52, y: y - 22, width: 104, height: 44, rx: 12 }, g);
+    add("text", { x, y: y - 7 }, g).textContent = n.name + (n.revise ? " ⏰" : "");
+    add("text", { x, y: y + 10 }, g).textContent = n.status === "new" ? "–" : n.mastery + "%";
+  });
+  const revise = v.nodes.filter(n => n.revise).map(n => n.name);
+  $("nextUp").textContent = (revise.length ? "⏰ Revise today: " + revise.join(", ") + ". " : "") + "👉 Next: " + v.next.name + " (" + v.next.why + ")";
+}
+
+async function refreshBrain(current) {
+  try { drawMap(await api("/brain", { state: brainState() }), current); } catch (e) { $("graded").textContent = e.message; }
+}
+
+function applyBrain(d, c) {
+  if (!d.graded) return;
+  store("varaiBrain", JSON.stringify(d.state));
+  if (c.mode !== "brain") return;
+  let note = d.graded.name + ": " + d.graded.score + "/100" + (d.graded.missed ? " · Missed: " + d.graded.missed : "");
+  if (c.slow) note += " · ⏳ You took a while or paused a lot, so practise saying it aloud.";
+  $("graded").textContent = note;
+  drawMap(d.view, c.concept);
+}
+$("resetBrain").onclick = () => { store("varaiBrain", "{}"); $("graded").textContent = ""; refreshBrain(); };
+
+// ---------- call ----------
 async function api(url, body) {
   const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const data = await res.json();
@@ -156,29 +460,28 @@ async function play(c, base64) {
   setState("speaking", "VarAI is speaking (tap the orb to skip)");
   const source = c.source = audioContext.createBufferSource();
   const analyser = audioContext.createAnalyser();
-  source.buffer = buffer;
-  source.connect(analyser); analyser.connect(audioContext.destination);
+  source.buffer = buffer; source.connect(analyser); analyser.connect(audioContext.destination);
   const meter = setInterval(() => level = loudness(analyser), 60);
   await new Promise(done => { source.onended = done; source.start(); });
   clearInterval(meter); level = 0;
 }
 
 async function startCall() {
+  if (mode === "prove" && !resumeText) { $("resumeStatus").textContent = "Please add your resume first."; return; }
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-  catch (e) { alert("Please allow microphone access."); return; }
+  catch (e) { $("status").textContent = "Please allow microphone access."; return; }
   await audioContext.resume();
-  const analyser = audioContext.createAnalyser();
-  const input = audioContext.createMediaStreamSource(stream);
+  const analyser = audioContext.createAnalyser(), input = audioContext.createMediaStreamSource(stream);
   input.connect(analyser);
-  const c = call = { stream, analyser, input, mode, history: [], language: $("language").value,
-                     topic: $("topic").value.trim() || "loops", task: mode === "coach" ? lastTask() : "" };
-  $("setup").hidden = true; $("controls").hidden = false; $("chat").textContent = "";
+  const c = call = { stream, analyser, input, mode, history: [], language: $("language").value, topic: $("topic").value.trim() || "loops" };
+  $("setup").hidden = true; $("controls").hidden = false; $("chat").textContent = ""; clearVisual();
   setState("thinking", "Connecting...");
   try {
-    const d = await api("/greet", { language: c.language, mode: c.mode, topic: c.topic, task: c.task, myVoice: $("myVoice").checked });
+    const d = await api("/greet", { language: c.language, mode: c.mode, topic: c.topic, voice: chosenVoice(), name: userName(), state: brainState() });
     if (c !== call) return;
-    addMessage("ai", d.reply);
+    if (d.concept) { c.concept = d.concept; refreshBrain(c.concept); }
+    romanize(addMessage("ai", d.reply), d.reply, c.language);
     c.history.push({ role: "assistant", content: d.reply });
     await play(c, d.audio);
   } catch (e) { addMessage("ai", "Error: " + e.message); }
@@ -188,14 +491,16 @@ async function startCall() {
 // records until you stop talking
 function listen(c) {
   if (c !== call) return;
-  setState("listening", "Listening...");
+  setState("listening", "Listening in " + names[c.language] + "...");
   const chunks = [], recorder = c.recorder = new MediaRecorder(c.stream), began = Date.now();
-  let spoke = false, lastVoice = Date.now();
+  let spoke = false, lastVoice = Date.now(), firstVoice = 0, pauses = 0, quiet = false;
+  const patience = c.mode === "brain" ? 2000 : 700;
   const watch = setInterval(() => {
-    const v = loudness(c.analyser);
-    level = v;
-    if (v > .025) { spoke = true; lastVoice = Date.now(); }
-    if ((spoke && Date.now() - lastVoice > 700) || Date.now() - began > 25000) recorder.stop();
+    const v = loudness(c.analyser); level = v;
+    if (v > .025) { if (quiet) pauses++; quiet = false; firstVoice = firstVoice || Date.now(); spoke = true; lastVoice = Date.now(); }
+    else if (spoke && Date.now() - lastVoice > 700) quiet = true;
+    c.slow = firstVoice - began > 4000 || pauses >= 2;
+    if ((spoke && Date.now() - lastVoice > patience) || Date.now() - began > 25000) recorder.stop();
   }, 80);
   c.finish = () => { spoke = true; if (recorder.state === "recording") recorder.stop(); };
   recorder.ondataavailable = e => chunks.push(e.data);
@@ -210,19 +515,23 @@ function listen(c) {
 async function send(c, blob) {
   setState("thinking", "Thinking...");
   const form = new FormData();
-  Object.entries({ audio: blob, language: c.language, mode: c.mode, topic: c.topic, task: c.task, resume: resumeText,
-    history: JSON.stringify(c.history.slice(-10)), myVoice: $("myVoice").checked ? "1" : "0", web: $("web").checked ? "1" : "0" })
-    .forEach(([k, v]) => form.append(k, v));
-  const sent = Date.now();
+  Object.entries({ audio: blob, language: c.language, mode: c.mode, topic: c.topic, resume: c.mode === "prove" ? resumeText : "",
+    history: JSON.stringify(c.history.slice(-10)), voice: chosenVoice(), name: userName(), concept: c.concept || "", state: JSON.stringify(brainState()) }).forEach(([k, v]) => form.append(k, v));
   let said = "", reply = "", bubble, queue = Promise.resolve();
   const handle = line => {
     if (!line.trim() || c !== call) return;
     const d = JSON.parse(line);
     if (d.error) addMessage("ai", d.error);
     if (d.sources) addSources($("chat"), d.sources);
-    if (d.said) { said = d.said; addMessage("you", said); }
+    if (d.brain) applyBrain(d.brain, c);
+    if (d.concept) { c.concept = d.concept; refreshBrain(c.concept); }
+    if (d.said) {
+      said = d.said;
+      c.language = $("language").value = d.language;   // follow the language you speak
+      addMessage("you", said);
+    }
     if (d.reply) {
-      if (!bubble) { bubble = addMessage("ai", ""); $("resumeStatus").textContent = "Reply started in " + ((Date.now() - sent) / 1000).toFixed(1) + " s"; }
+      bubble = bubble || addMessage("ai", "");
       reply += (reply ? " " : "") + d.reply;
       bubble.textContent = reply;
       queue = queue.then(() => play(c, d.audio)).catch(e => console.log(e));
@@ -241,31 +550,32 @@ async function send(c, blob) {
       buffer = lines.pop();
       lines.forEach(handle);
     }
-    if (reply) c.history.push({ role: "user", content: said }, { role: "assistant", content: reply });
+    if (reply) {
+      c.history.push({ role: "user", content: said }, { role: "assistant", content: reply });
+      romanize(bubble, reply, c.language);
+      const asked = [...c.history].slice(0, -2).reverse().find(m => m.role === "assistant");
+      if (c.mode === "teach" || c.mode === "prove")   // the same map learns from these too
+        api("/grade", { language: c.language, question: (c.mode === "teach" ? "Topic: " + c.topic + ". " : "") + (asked ? asked.content : ""), answer: said, state: brainState() })
+          .then(d => applyBrain(d, c)).catch(e => console.log(e));
+      if (c.mode === "coach" || c.mode === "teach") api("/visual", { language: c.language, said, reply })
+        .then(v => { if (c === call) drawVisual(v); }).catch(e => console.log(e));
+    }
     await queue;
   } catch (e) { addMessage("ai", "Error: " + e.message); }
   listen(c);
 }
 
-async function endCall() {
-  const c = call; call = null;
+function hangUp() {
+  const c = call; if (!c) return null; call = null;
   if (c.source) { try { c.source.stop(); } catch (e) {} }
   if (c.recorder && c.recorder.state === "recording") c.recorder.stop();
-  c.stream.getTracks().forEach(t => t.stop());
-  c.input.disconnect();
+  c.stream.getTracks().forEach(t => t.stop()); c.input.disconnect();
   level = 0; setState("idle", "Ready when you are");
   $("setup").hidden = false; $("controls").hidden = true;
-  if (!c.history.some(m => m.role === "user")) return;
-  show("report");
-  $("report").textContent = "";
-  $("report").appendChild(el("div", "🔍 VarAI is analysing your skills...", "glass center"));
-  try {
-    const d = await api("/report", { language: c.language, history: c.history, mode: c.mode, topic: c.topic, resume: resumeText });
-    render(d.report, d.sources, c);
-    save([...load(), { day: new Date().toDateString(), mode: c.mode, topic: c.mode === "teach" ? c.topic : "", score: d.report.score, task: d.report.task }]);
-  } catch (e) { $("report").firstChild.textContent = e.message; }
+  return c;
 }
 
+// ---------- report and progress ----------
 function card(title, parent) {
   const c = el("div", null, "glass");
   if (title) c.appendChild(el("h3", title));
@@ -273,38 +583,78 @@ function card(title, parent) {
   return c;
 }
 
-function render(r, sources, c) {
+async function endCall() {
+  const c = hangUp();
+  if (!c || !c.history.some(m => m.role === "user")) return;
+  show("report");
   const box = $("report"); box.textContent = "";
+  const wait = card(null, box); wait.textContent = "🔍 VarAI is preparing your report...";
+  try {
+    const d = await api("/report", { language: c.language, history: c.history, mode: c.mode, topic: c.topic, resume: c.mode === "prove" ? resumeText : "" });
+    const earlier = load().filter(x => x.mode === c.mode).pop();
+    render(d.report, d.sources, c, earlier ? Number(earlier.score) || 0 : null);
+    store("varaJourney", JSON.stringify([...load(), { day: new Date().toDateString(), mode: c.mode, topic: c.mode === "teach" ? c.topic : "", score: d.report.score, task: d.report.task }].slice(-30)));
+  } catch (e) { wait.textContent = e.message; }
+}
+
+function render(r, sources, c, before) {
+  const box = $("report"); box.textContent = "";
+  const head = el("div", null, "printhead");
+  head.hidden = false; head.style.display = "none";
+  head.append(el("h2", "VarAI · AI Skill Counsellor"), el("p", "Progress report" + (userName() ? " for " + userName() : "") + " · " + new Date().toDateString()));
+  box.appendChild(head);
+
+  const score = Number(r.score) || 0;
   const top = card(null, box); top.className += " center";
-  top.append(el("div", (Number(r.score) || 0) + "/100", "big"), el("p", r.headline), el("small", c.mode === "teach" ? "Understanding of " + c.topic : "An estimate from this call, not a test result"));
-  const skills = card("Skills", box);
+  top.append(el("h3", "📈 Your progress report"), el("div", score + "/100", "big"), el("p", r.headline));
+  if (before != null) top.appendChild(el("p", (score >= before ? "⬆️ +" : "⬇️ ") + (score - before) + " since your last session of this kind"));
+  top.appendChild(el("small", "An estimate from this call, not a test result", "muted"));
+
+  const skills = card(c.mode === "prove" ? "Your claims" : "📊 Skills", box);
   (r.skills || []).forEach(s => {
-    const bar = el("div", null, "bar"), fill = el("i");
+    const level = Math.max(0, Math.min(100, Number(s.level) || 0)), bar = el("div", null, "bar"), fill = el("i");
     bar.appendChild(fill);
-    skills.append(el("p", s.name + " · " + s.level + "%"), bar, el("small", s.note));
-    setTimeout(() => fill.style.width = Math.max(0, Math.min(100, Number(s.level) || 0)) + "%", 100);
+    skills.append(el("p", s.name + " · " + level + "%"), bar, el("small", s.note, "muted"));
+    setTimeout(() => fill.style.width = level + "%", 100);
+    fill.dataset.level = level;
   });
+
   const grid = el("div", null, "grid"); box.appendChild(grid);
   [["💪 Strengths", r.strengths], ["🎯 Gaps", r.gaps]].forEach(([title, list]) => {
     const g = card(title, grid);
     (list || []).forEach(x => g.appendChild(el("p", "• " + x)));
   });
-  const road = card("🗺️ Roadmap", box);
-  (r.roadmap || []).forEach(x => {
-    const step = el("div", null, "step");
-    step.append(el("b", x.when + " · " + x.focus), el("p", x.project));
-    road.appendChild(step);
+
+  const fix = card("🔧 Where to improve", box);
+  (r.improve || []).forEach(x => { const p = el("div", null, "step"); p.append(el("b", x.area), el("p", x.how)); fix.appendChild(p); });
+
+  const road = card("🎁 Your gift: your personal roadmap", box); road.className += " road";
+  const flow = el("div", null, "flow"), colours = ["#ffb36b", "#ff7ac8", "#a99bff", "#5fd4ff", "#4fe3a8"];
+  flow.appendChild(el("div", "🚀 Start: today", "goal"));
+  (r.roadmap || []).forEach((x, i) => {
+    const colour = colours[i % colours.length];
+    const link = el("div", null, "link"), node = el("div", null, "fnode"), title = el("div", null, "fhead"), body = el("div", null, "fbody");
+    link.style.setProperty("--c", colour); node.style.setProperty("--c", colour); node.style.animationDelay = i * .15 + "s";
+    title.append(el("span", i + 1), el("div", x.when + " · " + x.focus));
+    (x.learn || []).forEach(t => body.appendChild(el("div", t, "chip")));
+    body.append(el("p", "🛠️ " + x.project), el("p", "✅ " + (x.done_when || ""), "muted"));
+    node.append(title, body); flow.append(link, node);
   });
-  const gift = card("🎁 Your gift for today", box);
-  gift.appendChild(el("p", r.task));
-  addSources(gift, sources);
-  const print = el("button", "⬇ Save as PDF", "primary");
-  print.onclick = () => window.print();
+  const end = el("div", null, "link"); end.style.setProperty("--c", "#ff6a88");
+  flow.append(end, el("div", "🏁 Goal reached", "goal"));
+  road.appendChild(flow);
+
+  const task = card("📝 Today's task", box);
+  task.appendChild(el("p", r.task));
+  addSources(task, sources);
+  const print = el("button", "⬇ Download PDF", "primary");
+  // fill the bars before printing, even if their animation has not run yet
+  print.onclick = () => { box.querySelectorAll("[data-level]").forEach(f => f.style.width = f.dataset.level + "%"); window.print(); };
   box.appendChild(print);
 }
 
-function journey() {
-  const list = load(), box = $("journey"), days = new Set(list.map(x => x.day)), d = new Date();
+function progress() {
+  const list = load(), box = $("progress"), days = new Set(list.map(x => x.day)), d = new Date();
   let streak = 0;
   if (!days.has(d.toDateString())) d.setDate(d.getDate() - 1);
   while (days.has(d.toDateString())) { streak++; d.setDate(d.getDate() - 1); }
@@ -315,25 +665,145 @@ function journey() {
     const item = card(null, box), bar = el("div", null, "bar"), fill = el("i");
     fill.style.width = Math.max(0, Math.min(100, Number(x.score) || 0)) + "%";
     bar.appendChild(fill);
-    item.append(el("b", (x.mode === "teach" ? "Taught " + x.topic : "Counselling") + " · " + x.score + "/100"), bar, el("small", x.day + " · " + x.task));
+    const label = x.mode === "teach" ? "Taught " + x.topic : x.mode === "prove" ? "Proved resume" : x.mode === "brain" ? "Skill Brain" : "Learned";
+    item.append(el("b", label + " · " + x.score + "/100"), bar, el("small", x.day + " · " + x.task, "muted"));
   });
+  show("progress");
 }
 
-function show(tab) {
-  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
-  $("talk").hidden = !["coach","teach"].includes(tab);
-  $("report").hidden = tab !== "report";
-  $("journey").hidden = tab !== "journey";
-  if (tab === "journey") journey();
-  if (tab === "coach" || tab === "teach") { if (!call) mode = tab; $("topic").hidden = mode !== "teach"; }
+// ---------- voices ----------
+function myVoiceId() { return stored("varaiVoice", ""); }
+function addVoice(id, label) { const o = el("option", label); o.value = id; $("voice").appendChild(o); }
+function chosenVoice() { return $("voice").value === "mine" ? "mine:" + myVoiceId() : $("voice").value; }
+let codeWords = "", cloneRecorder = null;
+const say = text => $("cloneStatus").textContent = text;
+
+$("makeVoice").onclick = async () => {
+  $("cloneBox").hidden = !$("cloneBox").hidden;
+  if ($("cloneBox").hidden) return;
+  codeWords = (await (await fetch("/code")).json()).code;
+  $("script").textContent = "I agree to VarAI copying my voice. My code is " + codeWords + ". I am a student and I want to learn new skills. Today I will start with one small step.";
+  say("");
+};
+
+// Raw microphone samples are saved straight into a WAV file
+function makeWav(chunks, rate) {
+  const length = chunks.reduce((n, c) => n + c.length, 0), view = new DataView(new ArrayBuffer(44 + length * 2));
+  const text = (at, s) => [...s].forEach((ch, i) => view.setUint8(at + i, ch.charCodeAt(0)));
+  text(0, "RIFF"); view.setUint32(4, 36 + length * 2, true); text(8, "WAVEfmt ");
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true);
+  view.setUint16(32, 2, true); view.setUint16(34, 16, true); text(36, "data"); view.setUint32(40, length * 2, true);
+  let at = 44;
+  chunks.forEach(c => c.forEach(v => { view.setInt16(at, Math.max(-1, Math.min(1, v)) * 32767, true); at += 2; }));
+  return new Blob([view], { type: "audio/wav" });
 }
 
-document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.dataset.tab));
-$("start").onclick = startCall;
-$("done").onclick = () => call && call.finish && call.finish();
-$("end").onclick = endCall;
-$("orb").onclick = () => { if (call && call.source) { try { call.source.stop(); } catch (e) {} } };
+async function sendVoice(wav) {
+  $("record").disabled = true;
+  say("⏳ Creating your voice...");
+  try {
+    const form = new FormData();
+    form.append("audio", wav, "voice.wav");
+    form.append("code", codeWords);
+    form.append("language", $("language").value);
+    const res = await fetch("/clone", { method: "POST", body: form });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error);
+    store("varaiVoice", d.voiceId);
+    if (![...$("voice").options].some(o => o.value === "mine")) addVoice("mine", "My voice");
+    $("voice").value = "mine"; $("forget").hidden = false;
+    say("✅ Your voice is ready. Talk to VarAI to hear it.");
+  } catch (e) { say("⚠️ " + e.message); }
+  $("record").disabled = false;
+}
 
+$("record").onclick = async () => {
+  if (cloneRecorder) { cloneRecorder(); return; }
+  if (!$("consent").checked) return say("⚠️ Please tick the consent box first.");
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { return say("⚠️ Microphone blocked (" + e.name + "). Allow it from the icon near the address bar."); }
+  await audioContext.resume();
+  const chunks = [], began = Date.now();
+  const source = audioContext.createMediaStreamSource(stream), tap = audioContext.createScriptProcessor(4096, 1, 1);
+  tap.onaudioprocess = e => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+  source.connect(tap); tap.connect(audioContext.destination);
+  const timer = setInterval(() => {
+    const s = Math.floor((Date.now() - began) / 1000);
+    say("🔴 Recording... " + s + " s (stop after reading it all)");
+    if (s >= 25) cloneRecorder();
+  }, 250);
+  cloneRecorder = () => {
+    cloneRecorder = null; clearInterval(timer);
+    tap.disconnect(); source.disconnect(); stream.getTracks().forEach(t => t.stop());
+    $("record").textContent = "⏺ Start recording";
+    if (Date.now() - began < 6000) return say("⚠️ Too short. Read the whole sentence.");
+    sendVoice(makeWav(chunks, audioContext.sampleRate));
+  };
+  $("record").textContent = "⏹ Stop recording";
+};
+
+$("forget").onclick = async () => {
+  try { await api("/forget-voice", { voiceId: myVoiceId() }); } catch (e) { return say(e.message); }
+  store("varaiVoice", "");
+  [...$("voice").options].filter(o => o.value === "mine").forEach(o => o.remove());
+  $("forget").hidden = true;
+  say("Your voice was removed.");
+};
+
+// ---------- name ----------
+let yourName = stored("varaiName", "");
+function userName() { return yourName; }
+
+async function askName() {
+  show("name");
+  $("nameInput").value = yourName; $("nameStatus").textContent = "";
+  await audioContext.resume();
+  try {
+    const d = await api("/ask-name", { language: $("language").value, voice: chosenVoice() });
+    $("nameQuestion").textContent = d.reply;
+    const buffer = await audioContext.decodeAudioData(Uint8Array.from(atob(d.audio), x => x.charCodeAt(0)).buffer);
+    if ($("name").hidden) return;
+    const source = audioContext.createBufferSource();
+    source.buffer = buffer; source.connect(audioContext.destination); source.start();
+  } catch (e) { console.log(e); }
+}
+
+$("sayName").onclick = async () => {
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { $("nameStatus").textContent = "Microphone blocked. Please type your name."; return; }
+  const chunks = [], rec = new MediaRecorder(stream);
+  rec.ondataavailable = e => chunks.push(e.data);
+  rec.onstop = async () => {
+    stream.getTracks().forEach(t => t.stop());
+    $("nameStatus").textContent = "Just a moment...";
+    const form = new FormData(); form.append("audio", new Blob(chunks, { type: "audio/webm" }), "name.webm");
+    try {
+      const res = await fetch("/hear-name", { method: "POST", body: form });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error);
+      $("nameInput").value = d.name;
+      $("nameStatus").textContent = "Check the spelling, then press Continue.";
+    } catch (e) { $("nameStatus").textContent = e.message; }
+    $("sayName").disabled = false;
+  };
+  $("sayName").disabled = true;
+  $("nameStatus").textContent = "🔴 Listening for 4 seconds...";
+  rec.start(); setTimeout(() => rec.stop(), 4000);
+};
+
+function enter() {
+  yourName = $("nameInput").value.trim().slice(0, 30);
+  store("varaiName", yourName);
+  $("hello").textContent = "👋 Hi " + (yourName || "there") + ", what shall we do today?";
+  show("home");
+}
+$("nameNext").onclick = enter;
+$("nameInput").onkeydown = e => { if (e.key === "Enter") enter(); };
+
+// ---------- buttons ----------
 $("resume").onchange = async () => {
   const file = $("resume").files[0];
   resumeText = "";
@@ -350,11 +820,26 @@ $("resume").onchange = async () => {
   } catch (e) { $("resumeStatus").textContent = e.message; }
   $("start").disabled = false;
 };
+document.querySelectorAll(".card[data-mode]").forEach(b => b.onclick = () => openMode(b.dataset.mode));
+$("goHome").onclick = $("logo").onclick = () => { if (!$("welcome").hidden || !$("name").hidden) return; hangUp(); show("home"); };
+$("goProgress").onclick = () => { hangUp(); progress(); };
+$("language").onchange = () => { if (call) call.language = $("language").value; };
+$("start").onclick = startCall;
+$("done").onclick = () => call && call.finish && call.finish();
+$("end").onclick = endCall;
+$("orb").onclick = () => { if (call && call.source) { try { call.source.stop(); } catch (e) {} } };
 
 fetch("/config").then(r => r.json()).then(cfg => {
-  Object.entries(cfg.languages).forEach(([code, name]) => { const o = el("option", name); o.value = code; $("language").appendChild(o); });
-  $("language").value = "te-IN";
-  $("voiceLabel").hidden = !cfg.myVoice;
+  names = cfg.languages;
+  const own = { "te-IN":"తెలుగు","hi-IN":"हिन्दी","en-IN":"English","ta-IN":"தமிழ்","kn-IN":"ಕನ್ನಡ","ml-IN":"മലയാളം","mr-IN":"मराठी","bn-IN":"বাংলা","gu-IN":"ગુજરાતી","pa-IN":"ਪੰਜਾਬੀ","od-IN":"ଓଡ଼ିଆ" };
+  Object.entries(own).forEach(([code, label]) => {
+    const o = el("option", label); o.value = code; $("language").appendChild(o);
+    const b = el("button", label);
+    b.onclick = () => { $("language").value = code; askName(); };
+    $("langs").appendChild(b);
+  });
+  cfg.voices.forEach(v => addVoice(v.id, v.label));
+  if (myVoiceId()) { addVoice("mine", "My voice"); $("voice").value = "mine"; $("forget").hidden = false; }
 });
 </script>
 </body>
