@@ -62,6 +62,15 @@
   svg circle.hot { fill: #ff7a45; stroke: #fff; } svg circle.good { fill: #1fbf83; stroke: #fff; }
   svg text { fill: #fff; font: 700 15px sans-serif; text-anchor: middle; dominant-baseline: central; }
   svg line { stroke: #8c8cff; stroke-width: 2; }
+  .hub { width: 100%; text-align: center; }
+  .hub > b { display: inline-block; padding: 12px 24px; border-radius: 999px; background: linear-gradient(90deg,#ff7a45,#ff4fa3); font-size: 19px; }
+  .branches { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 30px; }
+  .branch { flex: 1 1 130px; max-width: 220px; position: relative; border: 2px solid #8c8cff; border-radius: 16px; padding: 10px; background: #ffffff10; }
+  .branch::before { content: ""; position: absolute; left: 50%; top: -26px; height: 24px; border-left: 3px dashed #8c8cff; }
+  .branch.hot { border-color: #ffb36b; box-shadow: 0 0 22px #ff6ad566; }
+  .branch span { display: block; font-size: 32px; }
+  .branch small { display: block; margin-top: 6px; padding: 3px 8px; border-radius: 99px; background: #6c5cff66; opacity: 1; }
+  .drawing { text-align: center; padding: 20px; animation: bob 1s ease-in-out infinite; }
   .nodes { position: relative; display: flex; justify-content: space-between; width: 100%; gap: 6px; }
   .nodes .box { flex: 1; font-size: 13px; } .nodes .box span { display: block; font-size: 34px; }
   .rail { position: relative; width: 100%; height: 40px; }
@@ -182,11 +191,13 @@
         <p id="status" role="status">Ready when you are</p>
         <div class="row" id="setup">
           <input type="text" id="topic" placeholder="Topic you will teach, e.g. loops" hidden>
+          <label id="roleBox" hidden>🎯 Role <select id="role"><option value="">General</option><option value="java">Java developer</option><option value="ai">AI / ML engineer</option><option value="web">Web developer</option></select></label>
           <label id="resumeBox" hidden>📄 Resume <input type="file" id="resume" accept=".pdf,.png,.jpg,.jpeg"></label>
           <button class="primary" id="start">🎙️ Talk to VarAI</button>
         </div>
         <div class="row" id="controls" hidden>
           <button id="done">✓ Done speaking</button>
+          <button id="better" class="primary" hidden>🗣️ Hear a better answer</button>
           <button class="danger" id="end">End and see my report</button>
         </div>
         <p id="resumeStatus" class="muted"></p>
@@ -199,6 +210,7 @@
           <svg class="map" id="map" viewBox="0 0 520 390" role="img" aria-label="Concept map"></svg>
           <p id="graded" role="status"></p>
           <p id="nextUp"></p>
+          <button id="shareBrain" class="primary">📤 Share card</button>
           <button id="resetBrain">↺ Reset map</button>
         </div>
         <div class="glass" id="visual" hidden></div>
@@ -238,7 +250,8 @@ function openMode(m) {
   $("title").textContent = MODES[m][0];
   $("hint").textContent = MODES[m][1];
   $("topic").hidden = m !== "teach";
-  $("resumeBox").hidden = m !== "prove";
+  $("resumeBox").hidden = $("roleBox").hidden = m !== "prove";
+  $("better").hidden = true;
   $("chat").textContent = ""; $("resumeStatus").textContent = "";
   clearVisual();
   $("brainBox").hidden = m !== "brain"; $("graded").textContent = "";
@@ -301,6 +314,20 @@ const boxes = (values, cls) => values.map((v, i) => el("div", v, "box " + (cls ?
 
 // every builder returns a list of frames: { caption, draw(scene) }
 const builders = {
+  mindmap(v) {
+    const list = v.branches.slice(0, 5);
+    return list.map((branch, at) => ({ caption: branch.name, draw: s => {
+      const hub = el("div", null, "hub"), row = el("div", null, "branches");
+      hub.append(el("b", v.center || v.title), row);
+      list.slice(0, at + 1).forEach((b, i) => {
+        const card = el("div", null, "branch" + (i === at ? " hot pop" : ""));
+        card.append(el("span", b.emoji), el("b", b.name));
+        (b.items || []).slice(0, 4).forEach(x => card.appendChild(el("small", x)));
+        row.appendChild(card);
+      });
+      s.appendChild(hub);
+    } }));
+  },
   loop(v) {
     const items = v.items.slice(0, 6), out = [];
     return items.map((x, i) => {
@@ -387,6 +414,19 @@ const builders = {
   }
 };
 
+let visualRequest = 0;
+async function requestVisual(c, said) {
+  const mine = ++visualRequest;
+  clearVisual();   // never leave the previous question's diagram up
+  $("visual").appendChild(el("div", "✏️ Drawing...", "drawing")); $("visual").hidden = false;
+  const context = c.history.slice(-4).map(m => m.role + ": " + m.content).join("\n");
+  let v = { show: false };
+  try { v = await api("/visual", { language: c.language, said, context }); } catch (e) { console.log(e); }
+  if (mine !== visualRequest || c !== call) return;
+  clearVisual();
+  drawVisual(v);
+}
+
 function drawVisual(v) {
   if (!v.show || !builders[v.type]) return;
   let frames;
@@ -403,7 +443,7 @@ function drawVisual(v) {
     [...track.children].forEach((b, n) => b.classList.toggle("done", n <= i));
   };
   const run = () => { clearInterval(visualTimer); go(0);
-    visualTimer = setInterval(() => at + 1 < frames.length ? go(at + 1) : clearInterval(visualTimer), 2000); };
+    visualTimer = setInterval(() => at + 1 < frames.length ? go(at + 1) : clearInterval(visualTimer), 1400); };
   frames.forEach((f, i) => { const b = el("button"); b.setAttribute("aria-label", "Step " + (i + 1)); b.onclick = () => { clearInterval(visualTimer); go(i); }; track.appendChild(b); });
   const again = el("button", "↻ Replay"); again.onclick = run; box.appendChild(again);
   box.hidden = false; run();
@@ -436,13 +476,41 @@ async function refreshBrain(current) {
 function applyBrain(d, c) {
   if (!d.graded) return;
   store("varaiBrain", JSON.stringify(d.state));
+  let first = {};
+  try { first = JSON.parse(stored("varaiFirst", "{}")); } catch (e) {}
+  const before = first[d.graded.name];
+  if (before == null) { first[d.graded.name] = d.graded.score; store("varaiFirst", JSON.stringify(first)); }
   if (c.mode !== "brain") return;
-  let note = d.graded.name + ": " + d.graded.score + "/100" + (d.graded.missed ? " · Missed: " + d.graded.missed : "");
+  let note = d.graded.name + ": " + d.graded.score + "/100" + (before != null && d.graded.score > before ? " · 📈 First try " + before + " → now " + d.graded.score : "") + (d.graded.missed ? " · Missed: " + d.graded.missed : "");
   if (c.slow) note += " · ⏳ You took a while or paused a lot, so practise saying it aloud.";
   $("graded").textContent = note;
   drawMap(d.view, c.concept);
 }
-$("resetBrain").onclick = () => { store("varaiBrain", "{}"); $("graded").textContent = ""; refreshBrain(); };
+$("resetBrain").onclick = () => { store("varaiBrain", "{}"); store("varaiFirst", "{}"); $("graded").textContent = ""; refreshBrain(); };
+
+// ---------- share card ----------
+async function shareCard() {
+  let v;
+  try { v = await api("/brain", { state: brainState() }); } catch (e) { $("graded").textContent = e.message; return; }
+  const canvas = document.createElement("canvas"), g = canvas.getContext("2d");
+  canvas.width = canvas.height = 1080;
+  const back = g.createLinearGradient(0, 0, 1080, 1080);
+  back.addColorStop(0, "#1b1a4e"); back.addColorStop(1, "#4a1842");
+  g.fillStyle = back; g.fillRect(0, 0, 1080, 1080);
+  g.textAlign = "center"; g.fillStyle = "#fff";
+  g.font = "bold 72px sans-serif"; g.fillText("VarAI · My Skill Brain", 540, 120);
+  g.font = "34px sans-serif"; g.fillText((userName() || "A student") + " · " + new Date().toDateString(), 540, 180);
+  const fills = { new: "#2c2d55", weak: "#a32c3c", shaky: "#98731c", solid: "#17805a" };
+  v.nodes.forEach((n, i) => {
+    const x = 60 + (i % 3) * 330, y = 240 + Math.floor(i / 3) * 170;
+    g.fillStyle = fills[n.status]; g.beginPath(); g.roundRect(x, y, 300, 140, 24); g.fill();
+    g.fillStyle = "#fff"; g.font = "bold 34px sans-serif"; g.fillText(n.name, x + 150, y + 58);
+    g.font = "30px sans-serif"; g.fillText(n.status === "new" ? "not tested" : n.mastery + "% · " + n.status, x + 150, y + 105);
+  });
+  g.font = "bold 38px sans-serif"; g.fillText("Learn it. Teach it. Prove it.", 540, 1000);
+  const link = document.createElement("a");
+  link.href = canvas.toDataURL("image/png"); link.download = "my-varai-skill-brain.png"; link.click();
+}
 
 // ---------- call ----------
 async function api(url, body) {
@@ -506,7 +574,7 @@ function listen(c) {
   recorder.ondataavailable = e => chunks.push(e.data);
   recorder.onstop = () => {
     clearInterval(watch); level = 0; c.finish = null;
-    if (c !== call) return;
+    if (c !== call || c.paused) return;
     spoke ? send(c, new Blob(chunks, { type: "audio/webm" })) : listen(c);
   };
   recorder.start();
@@ -516,7 +584,7 @@ async function send(c, blob) {
   setState("thinking", "Thinking...");
   const form = new FormData();
   Object.entries({ audio: blob, language: c.language, mode: c.mode, topic: c.topic, resume: c.mode === "prove" ? resumeText : "",
-    history: JSON.stringify(c.history.slice(-10)), voice: chosenVoice(), name: userName(), concept: c.concept || "", state: JSON.stringify(brainState()) }).forEach(([k, v]) => form.append(k, v));
+    history: JSON.stringify(c.history.slice(-10)), voice: chosenVoice(), name: userName(), concept: c.concept || "", role: c.mode === "prove" ? $("role").value : "", state: JSON.stringify(brainState()) }).forEach(([k, v]) => form.append(k, v));
   let said = "", reply = "", bubble, queue = Promise.resolve();
   const handle = line => {
     if (!line.trim() || c !== call) return;
@@ -529,6 +597,7 @@ async function send(c, blob) {
       said = d.said;
       c.language = $("language").value = d.language;   // follow the language you speak
       addMessage("you", said);
+      if (c.mode === "coach" || c.mode === "teach") requestVisual(c, said);
     }
     if (d.reply) {
       bubble = bubble || addMessage("ai", "");
@@ -557,12 +626,34 @@ async function send(c, blob) {
       if (c.mode === "teach" || c.mode === "prove")   // the same map learns from these too
         api("/grade", { language: c.language, question: (c.mode === "teach" ? "Topic: " + c.topic + ". " : "") + (asked ? asked.content : ""), answer: said, state: brainState() })
           .then(d => applyBrain(d, c)).catch(e => console.log(e));
-      if (c.mode === "coach" || c.mode === "teach") api("/visual", { language: c.language, said, reply })
-        .then(v => { if (c === call) drawVisual(v); }).catch(e => console.log(e));
+    }
+    if (reply && ["brain","teach","prove"].includes(c.mode)) {
+      const asked = c.history.slice(0, -2).reverse().find(m => m.role === "assistant");
+      c.last = { question: (c.mode === "teach" ? "Explain " + c.topic + ". " : "") + (asked ? asked.content : ""), answer: said };
+      $("better").hidden = false;
     }
     await queue;
   } catch (e) { addMessage("ai", "Error: " + e.message); }
   listen(c);
+}
+
+// stops listening, so VarAI does not record its own sample answer
+async function hearBetter() {
+  const c = call;
+  if (!c || !c.last || c.paused || state !== "listening") return;
+  c.paused = true; $("better").disabled = true;
+  if (c.recorder.state === "recording") c.recorder.stop();
+  setState("thinking", "Preparing a better answer...");
+  try {
+    const d = await api("/better", { language: c.language, voice: chosenVoice(), ...c.last });
+    if (c !== call) return;
+    addMessage("ai", "🗣️ You could say: " + d.reply);
+    await play(c, d.audio);
+    addMessage("ai", "Now say it in your own words. 👇");
+  } catch (e) { addMessage("ai", "Error: " + e.message); }
+  finally { $("better").disabled = false; }
+  if (c !== call) return;
+  setTimeout(() => { c.paused = false; listen(c); }, 200);
 }
 
 function hangUp() {
@@ -571,7 +662,7 @@ function hangUp() {
   if (c.recorder && c.recorder.state === "recording") c.recorder.stop();
   c.stream.getTracks().forEach(t => t.stop()); c.input.disconnect();
   level = 0; setState("idle", "Ready when you are");
-  $("setup").hidden = false; $("controls").hidden = true;
+  $("setup").hidden = false; $("controls").hidden = true; $("better").hidden = true;
   return c;
 }
 
@@ -827,6 +918,8 @@ $("language").onchange = () => { if (call) call.language = $("language").value; 
 $("start").onclick = startCall;
 $("done").onclick = () => call && call.finish && call.finish();
 $("end").onclick = endCall;
+$("better").onclick = hearBetter;
+$("shareBrain").onclick = shareCard;
 $("orb").onclick = () => { if (call && call.source) { try { call.source.stop(); } catch (e) {} } };
 
 fetch("/config").then(r => r.json()).then(cfg => {

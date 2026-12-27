@@ -8,9 +8,26 @@ Call VarAI in your own language, receive your gift, a personal roadmap, plus a s
 
 Built for the Sarvam Year-End Hackathon. Track: Learn a New Skill.
 
+## Try it
+**Live demo:** https://ai-skill-counsellor.onrender.com/ 
+**Demo video:** https://www.youtube.com/watch?v=4Eg4rIXYGp0
+
+(The free server may take a minute to wake up.)
+
+## Screenshots
+![Home screen](screenshots/home.png)
+![Skill Brain](screenshots/skill-brain.png)
+![Concept animation 1](screenshots/animation%201.png)
+![Concept animation 2](screenshots/animation%202.png)
+![Roadmap](screenshots/roadmap.png)
+
 ## Skill Brain (the core idea)
 Chatbots remember what you asked. VarAI tracks what you can explain.
 
+- Hear a better answer spoken in your chosen or cloned voice, then say it yourself
+- Shows your first score against your latest one
+- Share your Skill Brain as an image
+- Mock interview by role: Java, AI/ML or web
 - A map of 12 DSA concepts and their prerequisites
 - Each spoken answer is graded, then mastery is updated with Bayesian Knowledge Tracing
 - One lucky answer never turns a concept green
