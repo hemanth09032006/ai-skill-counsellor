@@ -1,5 +1,9 @@
 """Run:  python test_brain.py"""
-import brain
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from varai import brain
 
 now = 1_000_000.0
 s = brain.update({}, "loops", 1, now)
