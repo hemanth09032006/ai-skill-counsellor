@@ -1,5 +1,6 @@
 """Greeting and the voice conversation."""
 import json
+import re
 from flask import Blueprint, Response, jsonify, request
 from varai import brain
 from varai.config import LANGUAGES, MODEL, clean_name
@@ -17,20 +18,12 @@ def greet():
     language = data.get("language")
     if language not in LANGUAGES:
         return jsonify(error="Bad request."), 400
-    topic = (data.get("topic") or "loops")[:80]
+    topic = (data.get("topic") or "")[:80]
     task = (data.get("task") or "")[:300]
-    if data.get("mode") == "brain":
-        try:
-            target = brain.next_concept(data.get("state"))[0]
-            name = clean_name(data.get("name"))
-            text = "".join(t + " " for t in think(quiz_prompt(language, target, None),
-                           [{"role": "user", "content": f"Hi, I am {name or 'ready'}. Greet me in a few words and start."}])).strip()
-            return jsonify(reply=text, concept=target,
-                           audio=text_to_speech(text, language, str(data.get("voice", "vara"))))
-        except Exception as e:
-            print(e)
-            return jsonify(error=str(e)), 500
-    kind = data.get("mode") if data.get("mode") in ("teach", "prove", "amma") else "back" if task else "coach"
+    mode = data.get("mode")
+    kind = mode if mode in ("teach", "prove", "amma", "brain") else "back" if task else "coach"
+    if kind in ("teach", "amma") and not topic:
+        kind += "_any"
     try:
         if language in GREETINGS[kind]:
             text = GREETINGS[kind][language].format(topic=topic, task=task)
@@ -78,6 +71,23 @@ def hear_name():
         return jsonify(error="I couldn't hear that. Please type your name."), 500
 
 
+# words that show which concept the student asked for, most specific first
+CONCEPT_WORDS = [("trees", "tree"), ("searching", "search"), ("linked", "linked"), ("complexity", "big o"),
+                 ("complexity", "complexity"), ("recursion", "recurs"), ("sorting", "sort"), ("stacks", "stack"),
+                 ("queues", "queue"), ("arrays", "array"), ("loops", "loop"), ("functions", "function"),
+                 ("variables", "variable")]
+
+
+def chosen_concept(said, language):
+    """The concept named in what the student said, or None."""
+    try:
+        english = said if language == "en-IN" else translate(said, language, "en-IN")
+    except Exception as e:
+        print("topic check skipped:", e)
+        english = said
+    return next((key for key, word in CONCEPT_WORDS if re.search(r"\b" + word, english.lower())), None)
+
+
 @bp.post("/talk")
 def talk():
     form = request.form
@@ -114,15 +124,20 @@ def talk():
                     print("search skipped:", e)
                 yield line(sources=links(results))
             messages = (history + [{"role": "user", "content": said}])[-11:]
-            if args[0] == "brain":
+            if args[0] == "brain" and concept not in brain.CONCEPTS:
+                # first turn: the student chooses what to practise
+                target = chosen_concept(said, spoken) or brain.next_concept(state)[0]
+                yield line(concept=target)
+                system = quiz_prompt(spoken, target, None)
+            elif args[0] == "brain":
                 question = history[-1]["content"] if history else ""
-                result = grade(question, said, concept if concept in brain.CONCEPTS else "")
+                result = grade(question, said, concept)
                 new_state = state
                 if result:
                     new_state, payload = brain_reply(state, result, spoken)
                     yield line(brain=payload)
                 # the same question stays open if this was not an answer
-                target = brain.next_concept(new_state)[0] if result or concept not in brain.CONCEPTS else concept
+                target = brain.next_concept(new_state)[0] if result else chosen_concept(said, spoken) or concept
                 yield line(concept=target)
                 system = quiz_prompt(spoken, target, result)
             else:

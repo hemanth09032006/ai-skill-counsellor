@@ -51,7 +51,7 @@ def report():
     if language not in LANGUAGES or not history:
         return jsonify(error="Talk to VarAI first."), 400
     teach = data.get("mode") == "teach"
-    topic = (data.get("topic") or "")[:80]
+    topic = (data.get("topic") or "")[:80] or "the topic in the conversation"
     transcript = "\n".join(f"{m['role']}: {m['content']}" for m in history)
     try:
         results = []

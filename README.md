@@ -18,6 +18,12 @@ Many of us study in English and speak another language at home. In **Teach Amma*
 - A meter shows how much someone at home would understand.
 - It turns your explanation into a short voice message for your family, in your own cloned voice if you like.
 
+![Teach Amma](screenshots/teach-amma.png)
+
+Choose who you are explaining to (Amma, Nanna or a grandparent). VarAI plays that person, and the voice message is written for them.
+
+In every mode, VarAI asks what you want to work on. You choose the topic.
+
 ## Try it in one minute
 1. Pick your language and say your name.
 2. Open **Learn** and ask "How does binary search work?" to hear and see it explained.

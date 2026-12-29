@@ -88,7 +88,7 @@ function progress() {
     const item = card(null, box), bar = el("div", null, "bar"), fill = el("i");
     fill.style.width = Math.max(0, Math.min(100, Number(x.score) || 0)) + "%";
     bar.appendChild(fill);
-    const label = x.mode === "amma" ? "Explained " + x.topic + " at home" : x.mode === "teach" ? "Taught " + x.topic : x.mode === "prove" ? "Proved resume" : x.mode === "brain" ? "Skill Brain" : "Learned";
+    const label = x.mode === "amma" ? "Explained " + (x.topic || "a topic") + " at home" : x.mode === "teach" ? "Taught " + (x.topic || "a topic") : x.mode === "prove" ? "Proved resume" : x.mode === "brain" ? "Skill Brain" : "Learned";
     item.append(el("b", label + " · " + x.score + "/100"), bar, el("small", x.day + " · " + x.task, "muted"));
   });
   show("progress");

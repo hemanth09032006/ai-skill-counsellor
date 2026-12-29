@@ -28,7 +28,7 @@ async function startCall() {
   await audioContext.resume();
   const analyser = audioContext.createAnalyser(), input = audioContext.createMediaStreamSource(stream);
   input.connect(analyser);
-  const c = call = { stream, analyser, input, mode, history: [], language: $("language").value, topic: $("topic").value.trim() || "loops" };
+  const c = call = { stream, analyser, input, mode, history: [], language: $("language").value, topic: $("topic").value.trim() };
   $("setup").hidden = true; $("controls").hidden = false; $("chat").textContent = ""; clearVisual(); resetAmma();
   setState("thinking", "Connecting...");
   try {
@@ -115,12 +115,12 @@ async function send(c, blob) {
       if (c.mode === "amma") { checkAmma(c); $("sendHome").hidden = false; }
       const asked = [...c.history].slice(0, -2).reverse().find(m => m.role === "assistant");
       if (c.mode === "teach" || c.mode === "prove")   // the same map learns from these too
-        api("/grade", { language: c.language, question: (c.mode === "teach" ? "Topic: " + c.topic + ". " : "") + (asked ? asked.content : ""), answer: said, state: brainState() })
+        api("/grade", { language: c.language, question: (c.mode === "teach" && c.topic ? "Topic: " + c.topic + ". " : "") + (asked ? asked.content : ""), answer: said, state: brainState() })
           .then(d => applyBrain(d, c)).catch(e => console.log(e));
     }
     if (reply && ["brain","teach","prove"].includes(c.mode)) {
       const asked = c.history.slice(0, -2).reverse().find(m => m.role === "assistant");
-      c.last = { question: (c.mode === "teach" ? "Explain " + c.topic + ". " : "") + (asked ? asked.content : ""), answer: said };
+      c.last = { question: (c.mode === "teach" && c.topic ? "Explain " + c.topic + ". " : "") + (asked ? asked.content : ""), answer: said };
       $("better").hidden = false;
     }
     await queue;

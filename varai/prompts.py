@@ -6,9 +6,24 @@ from varai.search import web_notes
 
 GREETINGS = {
     "coach": {
-        "te-IN": "హాయ్! నేను వర్ ఏఐ. మీరు ఏం నేర్చుకోవాలి, లేదా ఏం అవ్వాలి అనుకుంటున్నారు?",
-        "hi-IN": "हाय! मैं वर एआई. आप क्या सीखना या क्या बनना चाहते हैं?",
-        "en-IN": "Hi! I am VarAI. What would you like to learn or become?",
+        "te-IN": "హాయ్! నేను వర్ ఏఐ. మీ background ఏంటి, ఇప్పుడు ఏం చేస్తున్నారు? నేను మీకు ఏం help చేయాలి?",
+        "hi-IN": "हाय! मैं वर एआई. आपका background क्या है, अभी आप क्या कर रहे हैं? मैं आपकी क्या मदद करूँ?",
+        "en-IN": "Hi! I am VarAI. Tell me your background and where you are now. What can I do for you?",
+    },
+    "teach_any": {
+        "te-IN": "హాయ్! ఈరోజు నాకు ఏ topic నేర్పిస్తారు?",
+        "hi-IN": "हाय! आज आप मुझे कौन सा topic सिखाओगे?",
+        "en-IN": "Hi! Which topic will you teach me today?",
+    },
+    "amma_any": {
+        "te-IN": "చూడమ్మా, ఈరోజు ఏం నేర్చుకున్నావు? నాకు అర్థమయ్యేలా చెప్పు.",
+        "hi-IN": "बेटा, आज क्या सीखा? मुझे भी समझ आए, ऐसे बताओ।",
+        "en-IN": "What did you learn today? Tell me in a way I can understand.",
+    },
+    "brain": {
+        "te-IN": "హాయ్! ఏ topic practice చేద్దాం? Loops, arrays, stacks లాంటిది చెప్పండి, లేదా నన్నే ఎంచుకోమనండి.",
+        "hi-IN": "हाय! कौन सा topic practice करें? Loops, arrays या stacks बोलिए, या मुझे चुनने को कहिए।",
+        "en-IN": "Hi! Which topic shall we practise? Say loops, arrays or stacks, or ask me to choose.",
     },
     "teach": {
         "te-IN": "హాయ్! నాకు {topic} అర్థం కాలేదు. కొంచెం సింపుల్‌గా నేర్పిస్తారా?",
@@ -21,9 +36,9 @@ GREETINGS = {
         "en-IN": "I hear you are studying {topic}. Tell me in a way I can understand.",
     },
     "prove": {
-        "te-IN": "హాయ్! మీ resume చూశాను. మీకు బాగా వచ్చిన ఒక skill చెప్పండి, దాని మీద question అడుగుతాను.",
-        "hi-IN": "हाय! मैंने आपका resume देखा. अपनी सबसे अच्छी skill बताइए, मैं उस पर सवाल पूछूँगी.",
-        "en-IN": "Hi! I have read your resume. Tell me your strongest skill, and I will question you on it.",
+        "te-IN": "హాయ్! మీ resume చూశాను. మీరు ఏ role కోసం చూస్తున్నారు, ఏ skill లేదా project తో మొదలుపెడదాం?",
+        "hi-IN": "हाय! मैंने आपका resume देखा. आप कौन सा role चाहते हैं, और किस skill या project से शुरू करें?",
+        "en-IN": "Hi! I have read your resume. Which role do you want, and which skill or project shall we start with?",
     },
     "back": {
         "te-IN": "వెల్‌కమ్ బ్యాక్! మీ టాస్క్: {task} ఏం నేర్చుకున్నారో మీ మాటల్లో చెప్పండి.",
@@ -65,8 +80,9 @@ ABOUT = ("\nYou are VarAI, an AI skill counsellor built by Hemanth Addepalli for
 
 def system_prompt(language, mode, topic, task, resume, results):
     style = STYLE.get(language, f"Speak simple everyday {LANGUAGES[language]}.")
+    topic = topic or "whatever topic they choose"
     if mode == "teach":
-        prompt = (f"You are VarAI, a curious junior student. The user is teaching you: {topic}. "
+        prompt = (f"You are VarAI, a curious junior student. The user is teaching you: {topic}. Never pick a topic for them. If they name a new topic, switch to it at once. "
                   "First check the facts in what they just said. If anything is wrong, say so "
                   "immediately and politely, give the correct fact in one simple sentence, and ask "
                   "them to explain it again. Never agree with a wrong statement. If it is right, "
@@ -123,9 +139,10 @@ HOME_DEFAULT = ("Call the student by the warm everyday word parents use for thei
 
 
 def amma_prompt(language, who, topic):
+    topic = topic or "whatever they learned today"
     style = STYLE.get(language, f"Speak simple everyday {LANGUAGES[language]}.")
     return (f"You are role playing the student's loving {who}, who never studied this subject. The "
-            f"student is explaining {topic} to you. You do not know technical words. If they used "
+            f"student is explaining {topic} to you. Never pick a topic for them. If they name a new topic, switch to it at once. You do not know technical words. If they used "
             "one without explaining it, stop them and ask what that exact word means. If their idea "
             "is clear, say it back in your own homely words with an example from the kitchen, farm, "
             "market or family, then ask one curious why or how question. If what they said is wrong "
